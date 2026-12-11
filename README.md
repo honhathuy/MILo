@@ -718,3 +718,28 @@ We use [Nvdiffrast](https://github.com/NVlabs/nvdiffrast) for differentiable tri
 The evaluation scripts for the Tanks and Temples dataset are sourced from [TanksAndTemples](https://github.com/isl-org/TanksAndTemples/tree/master/python_toolbox/evaluation).
 
 We thank the authors of all the above projects for their great works.
+
+## Thesis Implementation Notes (Chapter 4: Surface Reconstruction with Monocular Priors)
+
+This fork implements the surface reconstruction pipeline described in Chapter 4 of the thesis (`milo/train2.py` and `milo/pivot_based_mesh_extraction.py`).
+
+### Key Components & Implementation Details
+- **Condensed Schedule (`milo/configs/fast`):** `18,000` total iterations; Mini-Splatting 2 depth re-initialization at iteration `2,000`; single non-critical pruning (`simp_iteration1`) and density freeze at iteration `3,000`.
+- **Monocular Priors (`milo/train2.py`):** Offline MoGe-2 depth and surface normal maps are loaded per view and applied with weight `0.05` up to iteration `16,000`. For depth supervision (`L_md`), `normalize_depth(...)` min-max normalizes both predicted and rendered depth maps to handle arbitrary COLMAP scene scale; for normal supervision (`L_mn`), VCR-GauS confidence weighting (`cos_weight` with `gamma = 1.0`) is used.
+- **Delayed Multi-View Homography (`milo/regularization/sdf/multiview_gggs.py`):** Activated from iteration `8,000` to `18,000` with weights `0.6 * ncc_loss + 0.02 * geo_loss`.
+- **Mesh Extraction (`milo/pivot_based_mesh_extraction.py`):** 9-pivot Delaunay triangulation (`n_pivots = 9`) with GaussianWrapping transmittance-based vacancy (`tau_T = 0.7`, `isosurface_value = 0.2`) and GOF binary search refinement.
+
+### Running Training, Extraction, and Evaluation
+From `./milo/`:
+```bash
+# 1. Train (add -r 4 for Mip-NeRF 360 high-res scenes)
+python train2.py -s <PATH_TO_SCENE> -m <OUTPUT_PATH> --imp_metric outdoor --rasterizer radegs --data_device "cpu" --depth_order --use_normal_field --N_max_gaussians 2000000 --multiview
+
+# 2. Extract surface mesh
+python pivot_based_mesh_extraction.py -s <PATH_TO_SCENE> -m <OUTPUT_PATH> --no_depth_prior --sdf_mode "exact_computation" --rasterizer "radegs" --isosurface_value 0.2 --n_binary_steps "10" --iteration "18000" --use_valid_mask --std_factor "3.33" --use_searched_pivots --search_iter "5" --search_step_size "0.33" --data_device "cpu"
+
+# 3. Mesh-based NVS evaluation
+python eval/mesh_nvs/render_mesh_nvs.py -s <PATH_TO_SCENE> --ply_file <OUTPUT_PATH>/<MESH_PLY> --output_path <EVAL_OUTPUT_PATH> --resolution 2 --data_device "cpu"
+python metrics.py -m <EVAL_OUTPUT_PATH>/mesh
+```
+See `ours.ipynb` for the complete Colab training, ablation, and evaluation logs.

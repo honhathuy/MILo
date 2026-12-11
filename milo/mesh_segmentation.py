@@ -376,13 +376,21 @@ def save_mesh_ply(mesh, path):
     PlyData([v_el, f_el]).write(path)
 
 if __name__ == "__main__":
+    import argparse
     from scene.dataset_readers import readColmapSceneInfo
     from utils.camera_utils import cameraList_from_camInfos
 
-    input_path = 'E:\\Learning\\hcmus\\3d_reconstructions\\MILo\\milo\\output\\garden2\\mesh_exact_computation_9pivots_transmittance_threshold_0.7_searched.ply'
-    output_path = 'E:\\Learning\\hcmus\\3d_reconstructions\\MILo\\milo\\output\\garden2\\mesh_segmented0.ply'
-    data_path = 'E:\\Learning\\hcmus\\3d_reconstructions\\MILo\\milo\\data\\garden\\undistorted'
-    target_class = 0
+    parser = argparse.ArgumentParser(description="Graph-cut mesh segmentation")
+    parser.add_argument("--input_path", type=str, default="./output/garden2/mesh_exact_computation_9pivots_transmittance_threshold_0.7_searched.ply")
+    parser.add_argument("--output_path", type=str, default="./output/garden2/mesh_segmented0.ply")
+    parser.add_argument("--data_path", type=str, default="./data/garden/undistorted")
+    parser.add_argument("--target_class", type=int, default=0)
+    cli_args = parser.parse_args()
+
+    input_path = cli_args.input_path
+    output_path = cli_args.output_path
+    data_path = cli_args.data_path
+    target_class = cli_args.target_class
     user_weight = 2 # Lower trust in 2D masks to favor mesh color/connectivity
     sig_col_neigh = 100.0 # High sensitivity to color boundaries
 

@@ -99,7 +99,7 @@ class GaussianModel:
 
     def __init__(
         self, sh_degree : int,
-        num_classes: int,
+        num_classes: int = 0,
         use_mip_filter : bool = False, 
         learn_occupancy : bool = False,
         use_radegs_densification : bool = False,
